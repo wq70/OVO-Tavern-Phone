@@ -934,31 +934,52 @@ function setUpLauncher() {
     launcherBadge.setAttribute('aria-hidden', 'true');
     launcher.append(icon, launcherBadge);
     let drag, moved = false;
-    function position(side, y) {
-        launcher.dataset.side = side === 'left' ? 'left' : 'right';
-        launcher.style.setProperty('--ovo-launcher-y', `${Math.min(0.88, Math.max(0.18, y)) * 100}dvh`);
+    const saved = read('launcher-position', {});
+    const defaultX = saved.side === 'left' ? 0 : 1;
+    let x, y;
+    function position(nextX, nextY) {
+        x = Math.min(1, Math.max(0, nextX));
+        y = Math.min(1, Math.max(0, nextY));
+        launcher.dataset.side = x < 0.5 ? 'left' : 'right';
+        launcher.style.setProperty('--ovo-launcher-x', `${x * 100}%`);
+        launcher.style.setProperty('--ovo-launcher-y', `${y * 100}dvh`);
     }
-    const saved = read('launcher-position', { side: 'right', y: 0.72 });
-    position(saved.side, Number.isFinite(saved.y) ? saved.y : 0.72);
+    position(Number.isFinite(saved.x) ? saved.x : defaultX,
+        Number.isFinite(saved.y) ? saved.y : 0.72);
     launcher.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || drag) return;
+        if (event.button !== 0 || !event.isPrimary || drag) return;
         moved = false;
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        const bounds = launcher.getBoundingClientRect();
+        drag = {
+            id: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            centerX: bounds.left + bounds.width / 2,
+            centerY: bounds.top + bounds.height / 2,
+        };
         launcher.setPointerCapture(event.pointerId);
     });
-    launcher.addEventListener('pointermove', event => {
+    function moveDrag(event) {
         if (event.pointerId !== drag?.id) return;
-        if (!moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        if (!moved && Math.hypot(dx, dy) < 9) return;
         moved = true;
-        position(event.clientX < window.innerWidth / 2 ? 'left' : 'right', event.clientY / window.innerHeight);
-    });
+        position((drag.centerX + dx) / document.documentElement.clientWidth,
+            (drag.centerY + dy) / window.innerHeight);
+    }
     function endDrag(event) {
         if (event.pointerId !== drag?.id) return;
         drag = null;
-        if (moved) write('launcher-position', { side: launcher.dataset.side, y: parseFloat(launcher.style.getPropertyValue('--ovo-launcher-y')) / 100 });
+        if (moved) write('launcher-position', { x, y });
     }
-    launcher.addEventListener('pointerup', endDrag);
+    launcher.addEventListener('pointermove', moveDrag);
+    launcher.addEventListener('pointerup', event => {
+        moveDrag(event);
+        endDrag(event);
+    });
     launcher.addEventListener('pointercancel', endDrag);
+    launcher.addEventListener('lostpointercapture', endDrag);
     launcher.addEventListener('click', event => {
         if (moved && event.detail) { moved = false; return; }
         if (launcher.dataset.opening) return;

@@ -106,14 +106,27 @@
 }
 
 .ovo-tavern-launcher {
+    --ovo-launcher-size: 3.55rem;
+    --ovo-launcher-half-size: calc(var(--ovo-launcher-size) / 2);
     position: fixed;
     z-index: 950;
-    inset: var(--ovo-launcher-y, 72dvh) max(.4rem, env(safe-area-inset-right)) auto auto;
-    transform: translateY(-50%);
+    inset: auto;
+    left: clamp(
+        calc(var(--ovo-launcher-half-size) + max(.4rem, env(safe-area-inset-left))),
+        var(--ovo-launcher-x, 100%),
+        calc(100% - var(--ovo-launcher-half-size) - max(.4rem, env(safe-area-inset-right)))
+    );
+    top: clamp(
+        calc(var(--ovo-launcher-half-size) + max(.4rem, env(safe-area-inset-top))),
+        var(--ovo-launcher-y, 72dvh),
+        calc(100dvh - var(--ovo-launcher-half-size) - max(.4rem, env(safe-area-inset-bottom)))
+    );
+    transform: translate(-50%, -50%);
     display: grid;
     place-items: center;
-    width: 3.55rem;
-    height: 3.55rem;
+    box-sizing: border-box;
+    width: var(--ovo-launcher-size);
+    height: var(--ovo-launcher-size);
     border: 1px solid #96aebe;
     border-radius: 1.1rem;
     background: #eef6fa;
@@ -123,7 +136,6 @@
     user-select: none;
     box-shadow: 0 .25rem 1rem #182c3c38;
 }
-.ovo-tavern-launcher[data-side='left'] { right: auto; left: max(.4rem, env(safe-area-inset-left)); }
 .ovo-tavern-launcher[hidden], .ovo-tavern-launcher-badge[hidden] { display: none; }
 .ovo-tavern-launcher:focus-visible { outline: 2px solid #4a728b; outline-offset: 2px; }
 .ovo-tavern-launcher img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
